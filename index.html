@@ -447,20 +447,38 @@ function show(id){
   if(id==='moment'){ playMoment(); startMusic(); } else stopMusic();
   resetGift();
 }
+/* ---- Pemuat foto cepat: coba beberapa alamat berbarengan (link asli, domain imgbb lain, proxy), pakai yang tercepat ---- */
+let _PREF='orig'; const _RES={};
+function _cands(src){
+  const c=[['orig',src]];
+  if(/\/\/i\.ibb\.co\.com\//.test(src)) c.push(['alt',src.replace('//i.ibb.co.com/','//i.ibb.co/')]);
+  else if(/\/\/i\.ibb\.co\//.test(src)) c.push(['alt',src.replace('//i.ibb.co/','//i.ibb.co.com/')]);
+  if(/^https?:/.test(src)) c.push(['proxy','https://wsrv.nl/?url='+encodeURIComponent(src.replace(/^https?:\/\//,''))+'&w=900&q=80&output=jpg']);
+  return c.sort((x,y)=>(x[0]===_PREF?-1:0)-(y[0]===_PREF?-1:0)); // alamat yang terakhir berhasil dicoba paling dulu
+}
+function resolveImg(src){
+  if(_RES[src]) return _RES[src];
+  return _RES[src]=new Promise((ok,no)=>{
+    const list=_cands(src); let done=false, fails=0; const started=[];
+    const go=n=>{
+      if(done||started[n]||n>=list.length) return; started[n]=true;
+      const [kind,u]=list[n], t=new Image(); t.referrerPolicy='no-referrer';
+      t.onload=()=>{ if(!done){ done=true; _PREF=kind; ok(u); } };
+      t.onerror=()=>{ go(n+1); if(++fails>=list.length&&!done){ done=true; no(); } };
+      t.src=u;
+      setTimeout(()=>go(n+1),600); // kalau lambat (>0,6 detik), langsung coba alamat berikutnya tanpa menunggu gagal
+    };
+    go(0);
+  });
+}
+_ISI.forEach(u=>resolveImg(u)); // muat semua foto di latar belakang sejak awal
 function photo(i,emoji='📷',list){
   const L=(list&&list.length)?list:(CONFIG.foto||[]); const src=L.length?L[i%L.length]:'';
   const d=document.createElement('div'); d.className='ph';
-  if(src){const im=new Image(); im.alt='Foto '+(i+1);
-    // Urutan percobaan kalau link gagal: link asli -> domain imgbb alternatif -> proxy gambar -> foto lain yang terisi
-    const alt=[src];
-    if(/\/\/i\.ibb\.co\.com\//.test(src)) alt.push(src.replace('//i.ibb.co.com/','//i.ibb.co/'));
-    else if(/\/\/i\.ibb\.co\//.test(src)) alt.push(src.replace('//i.ibb.co/','//i.ibb.co.com/'));
-    if(/^https?:/.test(src)) alt.push('https://wsrv.nl/?url='+encodeURIComponent(src.replace(/^https?:\/\//,'')));
-    _ISI.filter(u=>u!==src).forEach(u=>alt.push(u));
-    let k=0;
-    im.referrerPolicy='no-referrer';
-    im.onerror=()=>{ console.warn('Foto gagal dimuat:',alt[k]); k++; if(k<alt.length){ im.src=alt[k]; } else { im.remove(); d.textContent=emoji; } };
-    im.src=alt[0]; d.append(im)}
+  if(src){const im=new Image(); im.alt='Foto '+(i+1); im.referrerPolicy='no-referrer'; im.style.opacity=0; im.style.transition='opacity .35s'; im.onload=()=>{im.style.opacity=1};
+    resolveImg(src).then(u=>{im.src=u})
+      .catch(()=>Promise.any(_ISI.filter(u=>u!==src).map(resolveImg)).then(u=>{im.src=u}).catch(()=>{im.remove(); d.textContent=emoji}));
+    d.append(im)}
   else d.textContent=emoji;
   return d;
 }
