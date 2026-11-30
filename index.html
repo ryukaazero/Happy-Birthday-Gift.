@@ -451,10 +451,16 @@ function photo(i,emoji='📷',list){
   const L=(list&&list.length)?list:(CONFIG.foto||[]); const src=L.length?L[i%L.length]:'';
   const d=document.createElement('div'); d.className='ph';
   if(src){const im=new Image(); im.alt='Foto '+(i+1);
-    // kalau satu link gagal dimuat: catat di Console (F12) lalu coba link lain yang terisi
-    const cad=_ISI.filter(u=>u.trim()!==src); let k=0;
-    im.onerror=()=>{ console.warn('Foto gagal dimuat:',src); if(k<cad.length){ im.src=cad[k++]; } else { im.remove(); d.textContent=emoji; } };
-    im.src=src; d.append(im)}
+    // Urutan percobaan kalau link gagal: link asli -> domain imgbb alternatif -> proxy gambar -> foto lain yang terisi
+    const alt=[src];
+    if(/\/\/i\.ibb\.co\.com\//.test(src)) alt.push(src.replace('//i.ibb.co.com/','//i.ibb.co/'));
+    else if(/\/\/i\.ibb\.co\//.test(src)) alt.push(src.replace('//i.ibb.co/','//i.ibb.co.com/'));
+    if(/^https?:/.test(src)) alt.push('https://wsrv.nl/?url='+encodeURIComponent(src.replace(/^https?:\/\//,'')));
+    _ISI.filter(u=>u!==src).forEach(u=>alt.push(u));
+    let k=0;
+    im.referrerPolicy='no-referrer';
+    im.onerror=()=>{ console.warn('Foto gagal dimuat:',alt[k]); k++; if(k<alt.length){ im.src=alt[k]; } else { im.remove(); d.textContent=emoji; } };
+    im.src=alt[0]; d.append(im)}
   else d.textContent=emoji;
   return d;
 }
