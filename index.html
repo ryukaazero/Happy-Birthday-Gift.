@@ -175,7 +175,9 @@ h1.script{font-size:clamp(44px,9vw,92px);text-shadow:0 0 24px #ff9bea}
 /* piringan + tombol putar */
 .m-vinyl,.m-ctl{left:38.6cqw;top:33.8cqw;width:16.3cqw;aspect-ratio:1}
 .m-vinyl{z-index:1}
-.m-vinyl img{display:block;width:100%;height:100%;object-fit:fill;filter:drop-shadow(0 .5cqw .8cqw #0007);animation:mSpin .55s cubic-bezier(.2,.8,.3,1) .65s backwards}
+.m-vinyl img{display:block;width:100%;height:100%;object-fit:fill;filter:drop-shadow(0 .5cqw .8cqw #0007);animation:mSpin .55s cubic-bezier(.2,.8,.3,1) .65s backwards, vSpin 4s linear 1.2s infinite;animation-play-state:running,paused}
+.m-vinyl.playing img{animation-play-state:running,running}
+@keyframes vSpin{to{transform:rotate(360deg)}}
 .m-vinyl::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 105deg,#0000 0 10deg,#ffffff55 10deg 38deg,#0000 38deg);-webkit-mask:radial-gradient(circle,#0000 0 25%,#000 26%);mask:radial-gradient(circle,#0000 0 25%,#000 26%);animation:mFade .3s ease 1.1s backwards;pointer-events:none}
 .m-ctl{z-index:4;display:block;container-type:inline-size;clip-path:inset(34% 0 0 0);cursor:pointer;animation:mFade .35s ease 1s backwards;-webkit-tap-highlight-color:transparent}
 .m-ctlin{position:absolute;inset:0;transform:rotate(-7deg)}
@@ -414,10 +416,13 @@ const CONFIG = {
   surat: "\"Selamat ulang tahun, Sayang. Di hari spesialmu ini, aku cuma bilang terima kasih karena sudah lahir ke dunia dan membawa begitu banyak kebahagiaan ke hidupku. Kamu adalah hal terindah yang pernah hadir dalam hidupku, dan aku berharap bisa terus merayakan hari-hari bahagiamu di tahun-tahun berikutnya. I love you so much, kini dan nanti.\"",
   // Pemenggalan baris persis seperti di video. Kalau kamu mengganti isi "surat", kosongkan ini ( suratBaris: [] ) supaya baris dipecah otomatis.
   suratBaris: ["\"Selamat ulang tahun, Sayang. Di hari", "spesialmu ini, aku cuma bilang", "terima kasih karena sudah lahir ke dunia", "dan membawa begitu banyak", "kebahagiaan ke hidupku. Kamu adalah", "hal terindah yang pernah hadir dalam", "hidupku, dan aku berharap bisa terus", "merayakan hari-hari bahagiamu di", "tahun-tahun berikutnya. I love you so", "much, kini dan nanti.\""],
-  youtubeId: "6jSLH9CDPPQ",   // contoh: dari https://youtu.be/ABCDEFGHIJK ambil "ABCDEFGHIJK"
+  // LAGU di halaman moment (piringan hitam): nama file mp3 di folder yang sama, atau link mp3 langsung.
+  // Otomatis diputar saat halaman dibuka, piringan berputar. Ketuk tombol play untuk jeda/lanjut.
+  lagu: "lagu.mp3",
+  youtubeId: "",   // contoh: dari https://youtu.be/ABCDEFGHIJK ambil "ABCDEFGHIJK"
   // kado boleh 1 teks, atau beberapa: kado: ["Kado 1","Kado 2","Kado 3"] (muncul satu per satu)
   kadoJudul: "Your Gift",
-  kado: "Hadiah nya akan menyusul, sayangg istrikuu. 💗"
+  kado: "Hadiah nya akan segera menyusul. Sayangg Istrikuu. 💗"
 };
 const _ISI=CONFIG.foto.filter(x=>x&&x.trim()).map(x=>x.trim());           // hanya link yang terisi
 const _F=CONFIG.foto.map((x,i)=>(x&&x.trim())?x.trim():(_ISI.length?_ISI[i%_ISI.length]:"")); // slot kosong otomatis diisi ulang dari foto yang ada
@@ -439,7 +444,7 @@ function show(id){
   else if(CONFIG.youtubeId) $('#yt').src='https://www.youtube.com/embed/'+CONFIG.youtubeId+'?rel=0';
   if(id==='journey') buildJourney();
   document.body.dataset.page=id;
-  if(id==='moment') playMoment();
+  if(id==='moment'){ playMoment(); startMusic(); } else stopMusic();
   resetGift();
 }
 function photo(i,emoji='📷',list){
@@ -495,11 +500,31 @@ function buildJourney(){
 
 /* ---- Moment: nama & surat diketik, elemen muncul berurutan (meniru video) ---- */
 let mTok=0, mLines=[];
+/* ---- Musik di halaman Moment ---- */
+let mAudio=null;
+function musicState(on){ const v=$('#moment .m-vinyl'); if(v) v.classList.toggle('playing',on); }
+function startMusic(){
+  if(!CONFIG.lagu) return;
+  if(!mAudio){
+    mAudio=new Audio(CONFIG.lagu); mAudio.loop=true; mAudio.preload='auto';
+    mAudio.onerror=()=>{ console.warn('Lagu gagal dimuat:',CONFIG.lagu); musicState(false); };
+  }
+  mAudio.currentTime=0;
+  const p=mAudio.play();
+  musicState(true);
+  if(p&&p.catch) p.catch(()=>musicState(false)); // diblokir browser: ketuk tombol play untuk memulai
+}
+function stopMusic(){ if(mAudio){ mAudio.pause(); } musicState(false); }
+function toggleMusic(){
+  if(!mAudio){ startMusic(); return; }
+  if(mAudio.paused){ mAudio.play().then(()=>musicState(true)).catch(()=>{}); } else { mAudio.pause(); musicState(false); }
+}
 function buildMoment(){
   $$('#moment img[data-k]').forEach(i=>i.src=STK[i.dataset.k]);
   $('#mphoto').append(photo(0,undefined,CONFIG.fotoMoment));
   $('#mplay').onclick=e=>{
     e.preventDefault();
+    if(CONFIG.lagu){ toggleMusic(); return; }
     if(CONFIG.youtubeId) open('https://www.youtube.com/watch?v='+CONFIG.youtubeId,'_blank','noopener');
     else show('playlist');
   };
