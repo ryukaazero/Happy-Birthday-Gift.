@@ -360,7 +360,7 @@ h1.script{font-size:clamp(44px,9vw,92px);text-shadow:0 0 24px #ff9bea}
 <!-- 5. Playlist -->
 <section class="page" id="playlist">
   <div class="pstage" id="pstage">
-    <div class="p-embed" id="pembed"><iframe class="yt" id="yt" title="Playlist" allow="autoplay; encrypted-media" allowfullscreen></iframe><p class="note" id="ytnote"></p></div>
+    <div class="p-embed" id="pembed"><iframe class="yt" id="yt" title="Playlist" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe><p class="note" id="ytnote"></p></div>
     <div class="p-fr p-fa"><div class="p-ph" data-i="1"></div><img data-k="p_frame" alt=""></div>
     <div class="p-fr p-fb"><div class="p-ph" data-i="2"></div><img data-k="p_frame" alt=""></div>
     <div class="p-fr p-fc"><div class="p-ph" data-i="3"></div><img data-k="p_frame" alt=""></div>
@@ -389,20 +389,42 @@ h1.script{font-size:clamp(44px,9vw,92px);text-shadow:0 0 24px #ff9bea}
 const CONFIG = {
   nama: "Freya Anindya",
   tanggal: "28.08.26",
-  // Foto: taruh file di folder yang sama, lalu tulis namanya. Kosongkan ("") kalau belum ada.
-  // 17 foto berbeda, satu daftar per halaman (kosongkan "" kalau belum ada)
-  fotoIntro:    ["kami1.jpg","kami2.jpg","kami3.jpg","kami4.jpg","kami5.jpg"],   // 5: hati, polaroid, 3 foto strip
-  fotoMoment:   ["kami6.jpg"],                                                   // 1: bingkai emas
-  fotoPlaylist: ["kami7.jpg","kami8.jpg","kami9.jpg"],                            // 3: tiga bingkai
-  fotoJourney:  ["kami10.jpg","kami11.jpg","kami12.jpg","kami13.jpg","kami14.jpg","kami15.jpg","kami16.jpg","kami17.jpg"], // 8: isi tepat 8
+  // FOTO: cukup tempel link imgbb (Direct link) di daftar ini, urut dari foto 1 sampai 17.
+  // Tidak perlu nama kami1, kami2, dst. Sistem otomatis membagi ke tiap halaman:
+  // foto 1-5 = intro, 6 = moment, 7-9 = playlist, 10-17 = journey. Kosongkan "" kalau belum ada.
+  foto: [
+     "https://i.ibb.co.com/3572hyRH/awdaw-30.jpg", // 1
+    "https://i.ibb.co.com/RpSWBYyQ/Whats-App-Image-2026-11-29-at-11-08-08-PM-2.jpg", // 2
+    "https://i.ibb.co.com/xt44v8x1/awdaw-1.jpg", // 3
+    "https://i.ibb.co.com/hJZyhDF5/awdaw-23.jpg", // 4
+    "https://i.ibb.co.com/9HZfkz81/awdaw-21.jpg", // 5
+    "https://i.ibb.co.com/chh3ZGDw/kami5.jpg", // 6
+    "https://i.ibb.co.com/0RvZT7D3/kami4.jpg", // 7
+    "https://i.ibb.co.com/999zks0x/awdaw-34.jpg", // 8
+    "https://i.ibb.co.com/rfFYsTKN/awdaw-24.jpg", // 9
+    "https://i.ibb.co.com/n8ZjJ9zX/awdaw-27-1.jpg", // 10
+    "https://i.ibb.co.com/k6SXDtSv/awdaw-25.jpg", // 11
+    "https://i.ibb.co.com/XkSBN6Rt/awdaw-29.jpg", // 12
+    "https://i.ibb.co.com/G4MTk22r/awdaw-35.jpg", // 13
+    "https://i.ibb.co.com/RGMm9sjd/awdaw-31.jpg", // 14
+    "https://i.ibb.co.com/60VK9Vm8/awdaw-28.jpg", // 15
+    "https://i.ibb.co.com/gFJgyK8K/awdaw-39.jpg", // 16
+    "https://i.ibb.co.com/x8w8rdqr/awdaw-33.jpg"  // 17
+  ],
   surat: "\"Selamat ulang tahun, Sayang. Di hari spesialmu ini, aku cuma bilang terima kasih karena sudah lahir ke dunia dan membawa begitu banyak kebahagiaan ke hidupku. Kamu adalah hal terindah yang pernah hadir dalam hidupku, dan aku berharap bisa terus merayakan hari-hari bahagiamu di tahun-tahun berikutnya. I love you so much, kini dan nanti.\"",
   // Pemenggalan baris persis seperti di video. Kalau kamu mengganti isi "surat", kosongkan ini ( suratBaris: [] ) supaya baris dipecah otomatis.
   suratBaris: ["\"Selamat ulang tahun, Sayang. Di hari", "spesialmu ini, aku cuma bilang", "terima kasih karena sudah lahir ke dunia", "dan membawa begitu banyak", "kebahagiaan ke hidupku. Kamu adalah", "hal terindah yang pernah hadir dalam", "hidupku, dan aku berharap bisa terus", "merayakan hari-hari bahagiamu di", "tahun-tahun berikutnya. I love you so", "much, kini dan nanti.\""],
-  youtubeId: "",   // contoh: dari https://youtu.be/ABCDEFGHIJK ambil "ABCDEFGHIJK"
+  youtubeId: "zTGPdM9ve9c",   // contoh: dari https://youtu.be/ABCDEFGHIJK ambil "ABCDEFGHIJK"
   // kado boleh 1 teks, atau beberapa: kado: ["Kado 1","Kado 2","Kado 3"] (muncul satu per satu)
   kadoJudul: "Your Gift",
   kado: "Tiket makan malam berdua. Kamu pilih tempatnya, aku yang traktir. 💗"
 };
+const _ISI=CONFIG.foto.filter(x=>x&&x.trim()).map(x=>x.trim());           // hanya link yang terisi
+const _F=CONFIG.foto.map((x,i)=>(x&&x.trim())?x.trim():(_ISI.length?_ISI[i%_ISI.length]:"")); // slot kosong otomatis diisi ulang dari foto yang ada
+CONFIG.fotoIntro=_F.slice(0,5);
+CONFIG.fotoMoment=_F.slice(5,6);
+CONFIG.fotoPlaylist=_F.slice(6,9);
+CONFIG.fotoJourney=_F.slice(9,17);
 /* =================================== */
 </script>
 <script>
@@ -423,7 +445,11 @@ function show(id){
 function photo(i,emoji='📷',list){
   const L=(list&&list.length)?list:(CONFIG.foto||[]); const src=L.length?L[i%L.length]:'';
   const d=document.createElement('div'); d.className='ph';
-  if(src){const im=new Image(); im.src=src; im.alt='Foto '+(i+1); im.onerror=()=>{im.remove(); d.textContent=emoji}; d.append(im)}
+  if(src){const im=new Image(); im.alt='Foto '+(i+1);
+    // kalau satu link gagal dimuat: catat di Console (F12) lalu coba link lain yang terisi
+    const cad=_ISI.filter(u=>u.trim()!==src); let k=0;
+    im.onerror=()=>{ console.warn('Foto gagal dimuat:',src); if(k<cad.length){ im.src=cad[k++]; } else { im.remove(); d.textContent=emoji; } };
+    im.src=src; d.append(im)}
   else d.textContent=emoji;
   return d;
 }
